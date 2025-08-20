@@ -3,6 +3,7 @@ import type {
 	ListDataStoreContentFilter,
 	DataStoreUserTableName,
 	UpsertDataStoreRowsDto,
+	UpdateDataStoreRowDto,
 } from '@n8n/api-types';
 import { CreateTable, DslColumn } from '@n8n/db';
 import { Service } from '@n8n/di';
@@ -13,12 +14,14 @@ import {
 	QueryRunner,
 	SelectQueryBuilder,
 } from '@n8n/typeorm';
+import { DataStoreRows } from 'n8n-workflow';
 
 import { DataStoreColumn } from './data-store-column.entity';
 import {
 	addColumnQuery,
 	buildInsertQuery,
 	buildUpdateQuery,
+	buildUpdateRow,
 	deleteColumnQuery,
 	getPlaceholder,
 	quoteIdentifier,
@@ -26,7 +29,6 @@ import {
 	toDslColumns,
 	toTableName,
 } from './utils/sql-utils';
-import { DataStoreRows } from 'n8n-workflow';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type QueryBuilder = SelectQueryBuilder<any>;
@@ -95,6 +97,22 @@ export class DataStoreRowsRepository {
 			}
 		}
 
+		return true;
+	}
+
+	async updateRow(
+		tableName: DataStoreUserTableName,
+		dto: UpdateDataStoreRowDto,
+		columns: DataStoreColumn[],
+	) {
+		const dbType = this.dataSource.options.type;
+		const [query, parameters] = buildUpdateRow(tableName, dto.data, dto.filter, columns, dbType);
+
+		if (query === '') {
+			return false;
+		}
+
+		await this.dataSource.query(query, parameters);
 		return true;
 	}
 
